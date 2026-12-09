@@ -1,3 +1,40 @@
+# Test report — 9 December 2026 (fresh database)
+
+Branch `chore/security-gate-and-dependency-updates` (the dependency updates on top of the platform upgrade).
+Question for this run: does the stack work when it is given nothing but an empty database? Every image was
+rebuilt from source and a second Compose project (`-p banksphere-fresh`) was started on empty volumes with the
+documented command, `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`. No manual
+step: `init-schemas.sh` created the eight schemas with their owner and runtime roles, the `migrate` job applied
+every service's migrations, `kafka-init` created the topics and users, and all 20 containers reported healthy
+about five minutes later. The suites then ran in the documented order against that empty system.
+
+| Suite | Result | Notes |
+|---|---|---|
+| Backend `tsc` (12 packages) | **passed** | |
+| Backend unit (Jest, 12 packages) | **1165 passed**, 11 skipped | The skipped tests need a live Redis (`REDIS_TEST_URL`) |
+| Access matrix and PrometheusRule checks | **up to date** | `npm run access-matrix:check`, `node scripts/prometheus-rule.mjs --check` |
+| Frontend lint and typecheck | **passed** | |
+| Frontend unit (Vitest) | **904 / 904 passed** in 56 files | |
+| Image builds (12 backend targets, web) | **passed** | |
+| API functional + security suite (`backend/scripts/e2e.mjs`) | **207 / 207 passed**, no 5xx | First run on the empty database, administrators enrolled by the suite |
+| Platform suite (`backend/scripts/e2e-platform.mjs`) | **63 / 63 passed** | After the first fix below (60 / 63 before it) |
+| Browser journeys (Playwright) | **14 / 14 passed** in 1.5 min | After the second fix below |
+| Upgrade of the existing local database | **passed** | The original project restarted on the new images: no pending migration, every container healthy, platform suite 63 / 63 |
+| Container logs after the run | no error-level line other than the intended `TELLER_CASH_DISCREPANCY` alert, no restart | |
+
+Defects found on 9 December and fixed. Both only appear on a new database, which is why the earlier runs
+against a database that was days old did not see them:
+
+| Found by | Defect | Fix |
+|---|---|---|
+| Platform suite | An administrator's refund of a top-up was refused with `STEP_UP_REQUIRED` straight after a valid step-up. The dev overlay set `MFA_FACTOR_MIN_AGE_HOURS=0` for transaction-service only, so payment-service still required an authenticator at least 24 hours old, and on a new database every authenticator is minutes old | The dev overlay sets it for payment-service and assistant-service too (production keeps 24 hours); README lists the services that read it |
+| Browser journeys | Run after the API suite on a new database, the administrators could not sign in: the API suite had enrolled their authenticators and kept the secrets in its own state file, which the browser harness never read | The browser harness reads the two administrators' secrets from the API suite's state when it has none of its own |
+
+Upstream: `origin/main` was rewritten in November and shares no history with this branch. Its content is this
+branch without the dependency updates, so there was nothing to merge.
+
+---
+
 # Test report — 31 October 2026 (platform upgrade)
 
 Branch `feature/scale-payments-assistant`: payments with Razorpay (simulator in dev), the Sphere assistant,

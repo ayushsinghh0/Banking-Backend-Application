@@ -210,7 +210,7 @@ Production properties of the compose stack:
 | `ASSISTANT_RATE_LIMIT` (20/min), `ASSISTANT_RATE_BURST` (5), `ASSISTANT_DAILY_TOKEN_BUDGET` (50000), `ASSISTANT_RETENTION_DAYS` (30), `ASSISTANT_HISTORY_MESSAGES` (12) | assistant | Per-user guardrails and conversation retention. |
 | `REALTIME_MAX_CONNECTIONS` (10000) | realtime | Open streams per replica; each user may hold at most 5. |
 | `STEP_UP_THRESHOLD_PAISE` (₹1,00,000), `WITHDRAWAL_CODE_STEP_UP_PAISE` (₹25,000) | ledger | Need recent strong authentication (step-up). |
-| `STEP_UP_MAX_AGE_SECONDS` (300), `MFA_FACTOR_MIN_AGE_HOURS` (24) | ledger | Step-up = TOTP verified within this window, on a factor at least this old. |
+| `STEP_UP_MAX_AGE_SECONDS` (300), `MFA_FACTOR_MIN_AGE_HOURS` (24) | ledger, payment, assistant | Step-up = TOTP verified within this window, on a factor at least this old. Large transfers and top-up refunds need it; the dev overlay sets the age to 0 so a fresh stack can be tested straight away. |
 | `BENEFICIARY_COOLING_MINUTES` (60), `NEW_BENEFICIARY_LIMIT_PAISE` (₹50,000), `MAX_NEW_BENEFICIARIES_PER_DAY` (10) | ledger | Payee controls (the daily cap counts adds, re-adds and failed lookups). Ledger policy numbers must be whole numbers: an empty or invalid value stops the service at startup. |
 | `CASH_SINGLE_APPROVAL_LIMIT_PAISE` (₹2,00,000), `TELLER_DAILY_LIMIT_PAISE` (₹10,00,000), `CASH_APPROVAL_TTL_HOURS` (24) | ledger | Maker-checker thresholds. |
 | `CUSTOMER_DAILY_OUTFLOW_LIMIT_PAISE` (₹5,00,000), `WITHDRAWAL_CODE_TTL_MINUTES` (15) | ledger | Outflow controls. |
