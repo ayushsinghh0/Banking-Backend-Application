@@ -1,3 +1,34 @@
+# Test report — 9 December 2026 (four rounds, abuse and outage drills)
+
+Same branch, on the developer stack with its existing data. Each round ran the API suite (`e2e.mjs`, through the
+web edge on :8080 with `TRANSACTION_SERVICE_URL=skip`, so the six direct-to-ledger checks are left out), the platform
+suite, the new abuse suite and the browser journeys. Round 3 ran right after `docker compose restart` of every container.
+
+| Suite | Round 1 | Round 2 | Round 3 (after full restart) | Round 4 |
+|---|---|---|---|---|
+| `e2e.mjs` | 201/201 | 201/201 | 201/201 | 201/201 |
+| `e2e-platform.mjs` | 63/63 | 63/63 | 63/63 | 63/63 |
+| `e2e-abuse.mjs` (new) | 44/45 | 47/47 | 47/47 | 47/47 |
+| Browser journeys | (14/14 in the fresh-database run) | 14/14 | 14/14 | 14/14 |
+
+Also: `chaos-kafka.mjs` (new) 8/8: with Kafka stopped, five transfers succeeded with exact balances and no 5xx, and
+the notifications written during the outage were delivered once Kafka was healthy again. Backend unit tests 1165
+passed (11 skipped, need Redis), frontend 904/904, lint and typecheck clean. Zero 5xx in every run.
+
+The one round-1 failure was the abuse suite's own path-traversal check: `fetch` normalises `/api/v1/../../etc/passwd`
+to `/etc/passwd`, which the web edge answers with the single-page app. The check now sends the raw path, which nginx
+refuses with 400. No defect was found in the application in these four rounds.
+
+The abuse suite covers malformed amounts on transfers, top-ups and withdrawal codes; same-account and unknown
+destinations; junk ids and paging values; malformed, oversized, wrongly typed and array bodies; NoSQL-style login
+objects; oversized idempotency keys; forged, edited and junk tokens; prototype pollution and extra role fields;
+script, SQL and template strings in names and payee nicknames; over-long and header-injection emails; 20 racing
+two-way transfers; 10 simultaneous confirmations of one payment (credited once); and a prompt-injection attempt on
+the assistant (no money moved).
+
+A plain-language guide with these results, setup, deployment and troubleshooting is in
+[docs/guide/BankSphere-Guide.pdf](../guide/BankSphere-Guide.pdf).
+
 # Test report — 9 December 2026 (fresh database)
 
 Branch `chore/security-gate-and-dependency-updates` (the dependency updates on top of the platform upgrade).
