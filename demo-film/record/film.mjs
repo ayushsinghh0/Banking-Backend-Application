@@ -50,10 +50,12 @@ async function signIn(p, email, password = PASSWORD) {
   await nav.waitFor({ timeout: 30_000 });
 }
 
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+
 async function emailLink(to, subject, pathname) {
   const mail = await kit.waitForEmail(to, subject, { timeoutMs: 60_000 });
   if (!mail) throw new Error(`no email to ${to} matching ${subject}`);
-  const m = new RegExp(`https?://[^\\s"']+(${pathname.replace(/\//g, '\\/')}#token=[A-Za-z0-9_%-]+)`).exec(mail.text);
+  const m = new RegExp(`https?://[^\\s"']+(${escapeRegExp(pathname)}#token=[A-Za-z0-9_%-]+)`).exec(mail.text);
   return { id: mail.id, path: decodeURIComponent(m[1]) };
 }
 
