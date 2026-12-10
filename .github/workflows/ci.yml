@@ -144,6 +144,10 @@ jobs:
       # The GitHub Actions cache can evict a blob that the cache manifest still lists; BuildKit then fails the
       # build with "failed to copy ... BlobNotFound". A failed cached build is retried once without the cache
       # (which also rewrites it), so only a build that fails from a clean slate fails the job.
+      # The day's date: the images' apk upgrade runs again once a day rather than coming from the layer cache
+      - name: Package refresh date
+        id: refresh
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Build
         id: build
         continue-on-error: true
@@ -151,7 +155,9 @@ jobs:
         with:
           context: ${{ matrix.context }}
           target: ${{ matrix.target }}
-          build-args: ${{ matrix.service && format('SERVICE={0}', matrix.service) || '' }}
+          build-args: |
+            PACKAGES_REFRESHED=${{ steps.refresh.outputs.day }}
+            ${{ matrix.service && format('SERVICE={0}', matrix.service) || '' }}
           tags: banksphere/${{ matrix.image }}:ci-${{ github.sha }}
           push: false
           cache-from: type=gha,scope=${{ matrix.image }}
@@ -163,7 +169,9 @@ jobs:
         with:
           context: ${{ matrix.context }}
           target: ${{ matrix.target }}
-          build-args: ${{ matrix.service && format('SERVICE={0}', matrix.service) || '' }}
+          build-args: |
+            PACKAGES_REFRESHED=${{ steps.refresh.outputs.day }}
+            ${{ matrix.service && format('SERVICE={0}', matrix.service) || '' }}
           tags: banksphere/${{ matrix.image }}:ci-${{ github.sha }}
           push: false
           no-cache: true

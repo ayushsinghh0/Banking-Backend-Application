@@ -196,6 +196,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The day's date: the images' apk upgrade runs again once a day rather than coming from the layer cache
+      - name: Package refresh date
+        id: refresh
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       # Reuses the layer cache written by ci.yml (read only: CI owns the cache) and exports a tarball to scan
       # A cache blob evicted under a live manifest fails the build (BlobNotFound): retry once without the cache
       - name: Build
@@ -205,7 +209,9 @@ jobs:
         with:
           context: ${{ matrix.context }}
           target: ${{ matrix.target }}
-          build-args: ${{ matrix.service && format('SERVICE={0}', matrix.service) || '' }}
+          build-args: |
+            PACKAGES_REFRESHED=${{ steps.refresh.outputs.day }}
+            ${{ matrix.service && format('SERVICE={0}', matrix.service) || '' }}
           tags: banksphere/${{ matrix.image }}:scan-${{ github.sha }}
           outputs: type=docker,dest=${{ runner.temp }}/image.tar
           cache-from: type=gha,scope=${{ matrix.image }}
@@ -215,7 +221,9 @@ jobs:
         with:
           context: ${{ matrix.context }}
           target: ${{ matrix.target }}
-          build-args: ${{ matrix.service && format('SERVICE={0}', matrix.service) || '' }}
+          build-args: |
+            PACKAGES_REFRESHED=${{ steps.refresh.outputs.day }}
+            ${{ matrix.service && format('SERVICE={0}', matrix.service) || '' }}
           tags: banksphere/${{ matrix.image }}:scan-${{ github.sha }}
           outputs: type=docker,dest=${{ runner.temp }}/image.tar
           no-cache: true

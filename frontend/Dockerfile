@@ -14,6 +14,9 @@ RUN npm run build
 FROM nginxinc/nginx-unprivileged:1.31-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7 AS runtime
 # Alpine publishes fixes more often than the base image is rebuilt: upgrade its packages (apk needs root)
 USER root
+# Changing PACKAGES_REFRESHED (CI passes the UTC date) re-runs the apk upgrade below instead of reusing a cached
+# layer, so a fix Alpine published since the last build is picked up within a day.
+ARG PACKAGES_REFRESHED
 RUN apk upgrade --no-cache
 # The entrypoint only sources executable .envsh files (it sets the CSP for Razorpay Checkout before templating).
 # Carriage returns are stripped so a Windows checkout with CRLF line endings still starts: the shell would
