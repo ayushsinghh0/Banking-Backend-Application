@@ -8,6 +8,8 @@ export const MAILPIT = process.env.MAILPIT_URL || 'http://localhost:8025';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const STATE_DIR = path.resolve(here, '..', '.state');
 export const STATE_FILE = path.join(STATE_DIR, 'state.json');
+/** State of the API suites (backend/scripts), which sign in as the same two administrators */
+const API_SUITE_STATE = path.resolve(here, '..', '..', '..', 'backend', 'scripts', '.e2e-state.json');
 export const RUN_ID = process.env.E2E_RUN_ID || crypto.randomBytes(3).toString('hex');
 
 // --- persistent state (TOTP secrets and last used steps survive runs; codes are single-use server-side) ---
@@ -20,9 +22,26 @@ interface State {
 
 export function readState(): State {
   try {
-    return { secrets: {}, usedSteps: {}, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) } as State;
+    const state = { secrets: {}, usedSteps: {}, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) } as State;
+    return { ...state, secrets: { ...apiSuiteAdminSecrets(state), ...state.secrets } };
   } catch {
     return { secrets: {}, usedSteps: {} };
+  }
+}
+
+/**
+ * The documented order runs the API suite (backend/scripts/e2e.mjs) before the journeys, and on a fresh database
+ * it is that suite which enrols the two bootstrap administrators' authenticators. Their secrets are then in its
+ * state file (keyed by email), not in ours: read them from there so the journeys can sign in as the same people.
+ */
+function apiSuiteAdminSecrets(state: State): Record<string, string> {
+  const admins = (state.admins as Array<{ email: string }> | undefined) ?? [];
+  if (admins.length === 0) return {};
+  try {
+    const api = JSON.parse(fs.readFileSync(API_SUITE_STATE, 'utf8')) as Record<string, unknown>;
+    return Object.fromEntries(admins.flatMap(({ email }) => (typeof api[email] === 'string' ? [[email, api[email] as string]] : [])));
+  } catch {
+    return {};
   }
 }
 
@@ -65,7 +84,6 @@ export function totpAt(secret: string, step: number): string {
 
 /** A code for a time step this secret has not used yet (waits for the next 30 s window if needed) */
 /** The API suites (backend/scripts) sign in as the same administrators; a code is single-use, so honour their steps too */
-const API_SUITE_STATE = path.resolve(here, '..', '..', '..', 'backend', 'scripts', '.e2e-state.json');
 function apiSuiteStep(secret: string): number {
   try {
     return (JSON.parse(fs.readFileSync(API_SUITE_STATE, 'utf8')) as { usedSteps?: Record<string, number> }).usedSteps?.[secret] ?? -1;

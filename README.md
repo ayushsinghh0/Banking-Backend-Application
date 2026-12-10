@@ -91,6 +91,8 @@ cd frontend && npm test                     # frontend unit + component tests (n
 cd frontend && npm run e2e                  # browser journeys against the running stack (see frontend/e2e/README.md)
 node backend/scripts/e2e.mjs                # API functional + security regression suite (see backend README)
 node backend/scripts/e2e-platform.mjs       # payments, real-time, assistant, sessions, IP rules, audit chain
+node backend/scripts/e2e-abuse.mjs          # hostile input: bad amounts, junk requests, forged tokens, injection, races
+node backend/scripts/chaos-kafka.mjs        # outage drill: Kafka stopped in the middle of banking
 ```
 
 Load tests: [`loadtest/README.md`](loadtest/README.md). See [docs/testing/test-plan.md](docs/testing/test-plan.md)
@@ -98,6 +100,7 @@ and the latest [test report](docs/testing/test-report.md).
 
 ## Documentation
 
+- **[The easy guide (PDF)](docs/guide/BankSphere-Guide.pdf)**: start it, use it person by person, deploy it, the database, troubleshooting and the latest test results, in plain words
 - [Platform design: scale, payments, assistant, real-time, edge](docs/architecture/2026-10-28-platform-scale-design.md)
 - [Architecture decisions](docs/architecture/decisions.md)
 - [Threat model](docs/security/threat-model.md) and [security audit](docs/security/2026-10-27-security-audit.md)

@@ -67,6 +67,9 @@ services:
       # Simulator mode exists only outside production; JSON logs like every other container
       NODE_ENV: development
       LOG_PRETTY: "false"
+      # Same as transaction-service below: a refund needs a step-up, and on a fresh database the administrators'
+      # authenticators are minutes old (production: 24h)
+      MFA_FACTOR_MIN_AGE_HOURS: "0"
     depends_on:
       razorpay-simulator: { condition: service_healthy }
 
@@ -103,6 +106,8 @@ services:
   assistant-service:
     environment:
       ASSISTANT_MESSAGES_PER_MINUTE: "600"
+      # The assistant explains the step-up policy; keep its answer in line with this stack
+      MFA_FACTOR_MIN_AGE_HOURS: "0"
 
   auth-service:
     environment:
