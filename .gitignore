@@ -23,3 +23,10 @@ frontend/.vite/
 
 # Local tooling
 .claude/
+
+# Demo film: local seed credentials, recordings, voice and renders
+demo-film/.state/
+demo-film/out/
+demo-film/studio/public/clips/
+demo-film/studio/public/voice/
+demo-film/studio/public/soundtrack.wav
