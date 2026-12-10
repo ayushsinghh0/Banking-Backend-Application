@@ -21,11 +21,12 @@ paths = [
   '''(^|/)scripts/(lib/)?e2e[^/]*\.mjs$''',
 ]
 
-# README: the documented create-admin command for a local laptop stack (example password, never a real one)
+# README and the plain-language guide: the documented create-admin command for a local laptop stack (example
+# password, never a real one)
 [[allowlists]]
-description = "Local-development create-admin example in README files"
+description = "Local-development create-admin example in README files and the guide"
 targetRules = ["generic-api-key"]
 condition = "AND"
-paths = ['''(^|/)README\.md$''']
+paths = ['''(^|/)README\.md$''', '''^docs/guide/[^/]+\.html$''']
 regexTarget = "line"
 regexes = ['''\bADMIN_PASSWORD=''']
