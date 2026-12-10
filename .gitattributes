@@ -6,3 +6,6 @@ Dockerfile text eol=lf
 *.template text eol=lf
 *.mjs text eol=lf
 nginx/** text eol=lf
+# Shell fragments sourced inside Linux containers must keep LF on Windows checkouts too
+*.envsh text eol=lf
+frontend/nginx/** text eol=lf
